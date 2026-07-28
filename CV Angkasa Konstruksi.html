@@ -1,0 +1,604 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Konstruksi Keuangan Pro</title>
+  
+  <!-- CDNs Pendukung -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+  
+  <style>
+    * { font-family: 'DM Sans', sans-serif; }
+    .nav-item { transition: all 0.2s; }
+    .nav-item:hover, .nav-item.active { background: rgba(255,255,255,0.15); }
+    .page { display: none; }
+    .page.active { display: block; }
+    .card-stat { transition: transform 0.2s; }
+    .card-stat:hover { transform: translateY(-2px); }
+    input, select, textarea { outline: none; }
+  </style>
+</head>
+<body class="min-h-screen flex bg-gray-50">
+
+  <!-- Sidebar Panel Utama -->
+  <aside class="w-64 min-h-screen flex-shrink-0 flex flex-col text-white" style="background:#1a1f36;">
+    <div class="p-5 border-b border-white/10">
+      <h1 data-template-id="app-title" class="font-bold text-lg">Konstruksi Keuangan Pro</h1>
+      <p data-template-id="app-subtitle" class="text-white/60 text-sm mt-1">Sistem Manajemen Proyek</p>
+    </div>
+    
+    <!-- Navigasi Internal Menu -->
+    <nav class="flex-1 p-3 space-y-1 overflow-y-auto">
+      <button onclick="showPage('dashboard')" class="nav-item active w-full text-left px-4 py-2.5 rounded-lg text-sm flex items-center gap-3" data-nav="dashboard">
+        <i data-lucide="layout-dashboard" class="w-4 h-4"></i> Dashboard
+      </button> 
+      <button onclick="showPage('keuangan')" class="nav-item w-full text-left px-4 py-2.5 rounded-lg text-sm flex items-center gap-3" data-nav="keuangan">
+        <i data-lucide="wallet" class="w-4 h-4"></i> Keuangan
+      </button> 
+      <button onclick="showPage('absensi')" class="nav-item w-full text-left px-4 py-2.5 rounded-lg text-sm flex items-center gap-3" data-nav="absensi">
+        <i data-lucide="users" class="w-4 h-4"></i> Absensi
+      </button> 
+      <button onclick="showPage('neraca')" class="nav-item w-full text-left px-4 py-2.5 rounded-lg text-sm flex items-center gap-3" data-nav="neraca">
+        <i data-lucide="bar-chart-3" class="w-4 h-4"></i> Neraca & Laba Rugi
+      </button> 
+      <button onclick="showPage('aset')" class="nav-item w-full text-left px-4 py-2.5 rounded-lg text-sm flex items-center gap-3" data-nav="aset">
+        <i data-lucide="package" class="w-4 h-4"></i> Aset
+      </button> 
+      <button onclick="showPage('hutang')" class="nav-item w-full text-left px-4 py-2.5 rounded-lg text-sm flex items-center gap-3" data-nav="hutang">
+        <i data-lucide="credit-card" class="w-4 h-4"></i> Hutang Piutang
+      </button> 
+      <button onclick="showPage('kontrak')" class="nav-item w-full text-left px-4 py-2.5 rounded-lg text-sm flex items-center gap-3" data-nav="kontrak">
+        <i data-lucide="file-text" class="w-4 h-4"></i> Kontrak Kerja
+      </button> 
+      <button onclick="showPage('po')" class="nav-item w-full text-left px-4 py-2.5 rounded-lg text-sm flex items-center gap-3" data-nav="po">
+        <i data-lucide="shopping-cart" class="w-4 h-4"></i> Purchase Order
+      </button> 
+      <button onclick="showPage('nota')" class="nav-item w-full text-left px-4 py-2.5 rounded-lg text-sm flex items-center gap-3" data-nav="nota">
+        <i data-lucide="receipt" class="w-4 h-4"></i> Nota Pembayaran
+      </button> 
+      <button onclick="showPage('sj')" class="nav-item w-full text-left px-4 py-2.5 rounded-lg text-sm flex items-center gap-3" data-nav="sj">
+        <i data-lucide="truck" class="w-4 h-4"></i> Surat Jalan
+      </button> 
+      <button onclick="showPage('material')" class="nav-item w-full text-left px-4 py-2.5 rounded-lg text-sm flex items-center gap-3" data-nav="material">
+        <i data-lucide="box" class="w-4 h-4"></i> Pembelian Bahan
+      </button>
+    </nav>
+  </aside>
+
+  <!-- Kontainer Konten Utama -->
+  <main class="flex-1 overflow-y-auto p-6" style="height: 100vh;">
+    
+    <!-- HALAMAN 1: DASHBOARD -->
+    <div id="page-dashboard" class="page active">
+      <div class="mb-6">
+        <img data-template-id="hero-img" class="w-full h-48 object-cover rounded-xl" alt="Construction Banner">
+      </div>
+      <h2 data-template-id="dash-title" class="text-2xl font-bold text-gray-900 mb-6">Ringkasan Utama</h2>
+      
+      <!-- Statistik Widget Ringkasan -->
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-8">
+        <div class="card-stat bg-white rounded-xl p-5 shadow-sm border border-gray-100">
+          <p class="text-sm text-gray-500">Total Pemasukan</p>
+          <p id="stat-income" class="text-2xl font-bold text-green-600 mt-1">Rp 0</p>
+        </div>
+        <div class="card-stat bg-white rounded-xl p-5 shadow-sm border border-gray-100">
+          <p class="text-sm text-gray-500">Total Pengeluaran</p>
+          <p id="stat-expense" class="text-2xl font-bold text-red-500 mt-1">Rp 0</p>
+        </div>
+        <div class="card-stat bg-white rounded-xl p-5 shadow-sm border border-gray-100">
+          <p class="text-sm text-gray-500">Total Aset</p>
+          <p id="stat-asset" class="text-2xl font-bold text-blue-600 mt-1">Rp 0</p>
+        </div>
+        <div class="card-stat bg-white rounded-xl p-5 shadow-sm border border-gray-100">
+          <p class="text-sm text-gray-500">Proyek Aktif</p>
+          <p id="stat-projects" class="text-2xl font-bold text-purple-600 mt-1">0</p>
+        </div>
+      </div>
+      
+      <!-- Chart Visualisasi Grafik -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div class="bg-white rounded-xl p-5 shadow-sm border border-gray-100">
+          <h3 class="font-semibold text-gray-800 mb-3">Keuangan Per Lokasi</h3>
+          <div style="height: 220px; position: relative;"><canvas id="chart-location"></canvas></div>
+        </div>
+        <div class="bg-white rounded-xl p-5 shadow-sm border border-gray-100">
+          <h3 class="font-semibold text-gray-800 mb-3">Arus Kas Bulanan</h3>
+          <div style="height: 220px; position: relative;"><canvas id="chart-monthly"></canvas></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- HALAMAN 2: OPERASIONAL KEUANGAN -->
+    <div id="page-keuangan" class="page">
+      <div class="flex justify-between items-center mb-4">
+        <h2 data-template-id="keuangan-title" class="text-2xl font-bold text-gray-900">Operasional Keuangan</h2>
+        <button onclick="exportToExcel('keuangan')" class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-lg text-sm flex items-center gap-2">
+          <i data-lucide="download" class="w-4 h-4"></i> Ekspor Excel
+        </button>
+      </div>
+
+      <!-- Form Transaksi Baru -->
+      <form id="form-keuangan" onsubmit="addTransaction(event)" class="bg-white rounded-xl p-5 shadow-sm border border-gray-100 mb-6">
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Jenis</label> 
+            <select id="fin-type" class="w-full border rounded-lg px-3 py-2 text-sm bg-gray-50"> 
+              <option value="cash_in">Uang Masuk</option> 
+              <option value="cash_out">Uang Keluar</option> 
+            </select>
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Lokasi</label> 
+            <input id="fin-location" type="text" class="w-full border rounded-lg px-3 py-2 text-sm" placeholder="Nama lokasi proyek" required>
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">PIC</label> 
+            <input id="fin-pic" type="text" class="w-full border rounded-lg px-3 py-2 text-sm" placeholder="Penanggung jawab" required>
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Kategori</label> 
+            <select id="fin-category" class="w-full border rounded-lg px-3 py-2 text-sm bg-gray-50"> 
+              <option value="operasional">Operasional</option> 
+              <option value="material">Pembelian Material</option> 
+              <option value="upah">Upah Tukang</option> 
+              <option value="lain-lain">Lain-lain</option> 
+            </select>
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Nominal (Rp)</label> 
+            <input id="fin-amount" type="number" class="w-full border rounded-lg px-3 py-2 text-sm" placeholder="Contoh: 5000000" required>
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Tanggal</label> 
+            <input id="fin-date" type="date" class="w-full border rounded-lg px-3 py-2 text-sm" required>
+          </div>
+        </div>
+        <div class="mb-4">
+          <label class="block text-sm font-medium text-gray-700 mb-1">Deskripsi Keterangan</label>
+          <textarea id="fin-desc" rows="2" class="w-full border rounded-lg px-3 py-2 text-sm" placeholder="Detail transaksi..."></textarea>
+        </div>
+        <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2 rounded-lg text-sm font-medium">Simpan Transaksi</button>
+      </form>
+
+      <!-- Tabel Jurnal Keuangan -->
+      <div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-sm text-gray-500">
+            <thead class="bg-gray-50 text-gray-700 uppercase text-xs border-b">
+              <tr>
+                <th class="px-6 py-3">Tanggal</th>
+                <th class="px-6 py-3">Jenis</th>
+                <th class="px-6 py-3">Lokasi</th>
+                <th class="px-6 py-3">Kategori</th>
+                <th class="px-6 py-3">Deskripsi</th>
+                <th class="px-6 py-3">PIC</th>
+                <th class="px-6 py-3 text-right">Nominal</th>
+              </tr>
+            </thead>
+            <tbody id="table-keuangan-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- Aplikasi Utama JS -->
+  <script>
+    // ==========================================
+    // 1. STRUKTUR DATA AWAL & LOCALSTORAGE
+    // ==========================================
+    const DEFAULT_DATA = {
+      app: {
+        title: "Konstruksi Keuangan Pro",
+        subtitle: "Sistem Manajemen Keuangan & Lapangan"
+      },
+      dashboard: {
+        title: "Ringkasan Proyek & Dashboard Utama",
+        hero_img: "https://images.unsplash.com/photo-1541888946425-d0fbb186a5b2?auto=format&fit=crop&w=1200&q=80"
+      },
+      titles: {
+        keuangan: "Pencatatan Keuangan Masuk & Keluar",
+        absensi: "Manajemen Absensi Tenaga Kerja",
+        neraca: "Laporan Neraca & Laba Rugi Proyek",
+        aset: "Daftar Aset & Peralatan Konstruksi",
+        hutang: "Pencatatan Hutang & Piutang Vendor",
+        kontrak: "Manajemen Kontrak Kerja Proyek",
+        po: "Sistem Purchase Order (PO)",
+        nota: "Arsip Nota Pembayaran",
+        sj: "Manajemen Surat Jalan Material",
+        material: "Pencatatan Pembelian Bahan Bangunan"
+      },
+      keuangan: [
+        { id: "k-1", type: "cash_in", location: "Proyek Jakarta", pic: "Andi", category: "operasional", amount: 150000000, date: "2026-07-01", desc: "Termin 1 Pembayaran Proyek" },
+        { id: "k-2", type: "cash_out", location: "Proyek Jakarta", pic: "Budi", category: "material", amount: 45000000, date: "2026-07-05", desc: "Pembelian Semen & Besi" },
+        { id: "k-3", type: "cash_out", location: "Proyek Bandung", pic: "Cici", category: "upah", amount: 20000000, date: "2026-07-12", desc: "Upah Tukang Mingguan" }
+      ],
+      absensi: [
+        { id: "a-1", name: "Supri", role: "Tukang Kayu", location: "Proyek Jakarta", date: "2026-07-20", status: "hadir" },
+        { id: "a-2", name: "Joko", role: "Kenek", location: "Proyek Jakarta", date: "2026-07-20", status: "hadir" }
+      ],
+      aset: [
+        { id: "as-1", name: "Excavator PC200", code: "EXCA-01", condition: "Baik", value: 850000000 },
+        { id: "as-2", name: "Concrete Mixer", code: "MIX-05", condition: "Perbaikan", value: 15000000 }
+      ],
+      hutang: [
+        { id: "h-1", type: "Hutang", client: "PT Material Utama", amount: 35000000, due_date: "2026-08-15", status: "Belum Lunas" },
+        { id: "h-2", type: "Piutang", client: "Bapak Darmawan", amount: 75000000, due_date: "2026-08-01", status: "Lunas" }
+      ],
+      kontrak: [
+        { id: "kt-1", number: "001/SPK/JKT/2026", name: "Pembangunan Ruko 3 Lantai", value: 1200000000, start: "2026-06-01", end: "2026-12-01" }
+      ],
+      po: [
+        { id: "po-1", number: "PO-2026-001", vendor: "Toko Besi Abadi", total: 24000000, date: "2026-07-10", status: "Disetujui" }
+      ],
+      nota: [
+        { id: "nt-1", number: "INV-9982", issuer: "Semen Padang Agen", amount: 12500000, date: "2026-07-14" }
+      ],
+      sj: [
+        { id: "sj-1", number: "SJ-8871", driver: "Mamat", vehicle: "B 9011 TQR", date: "2026-07-19", status: "Diterima" }
+      ],
+      material: [
+        { id: "m-1", name: "Besi Beton 12mm", qty: 150, unit: "btg", price: 110000, total: 16500000 }
+      ]
+    };
+
+    // Inisialisasi database aplikasi
+    if (!localStorage.getItem("konstruksi_pro_db")) {
+      localStorage.setItem("konstruksi_pro_db", JSON.stringify(DEFAULT_DATA));
+    }
+    let db = JSON.parse(localStorage.getItem("konstruksi_pro_db"));
+
+    // Instance Chart global agar aman dari memory leak / re-render
+    let chartLocInstance = null;
+    let chartMonthInstance = null;
+
+    // Direct launch pada DOM Loaded
+    document.addEventListener("DOMContentLoaded", () => {
+      lucide.createIcons();
+      document.getElementById('fin-date').valueAsDate = new Date();
+      initPageData('dashboard');
+    });
+
+    // Save Data ke LocalStorage
+    function saveDB() {
+      localStorage.setItem("konstruksi_pro_db", JSON.stringify(db));
+    }
+
+    // Format Rupiah Helper
+    function formatRP(num) {
+      return 'Rp ' + Number(num || 0).toLocaleString('id-ID');
+    }
+
+    // ==========================================
+    // 2. SISTEM NAVIGASI (SPA)
+    // ==========================================
+    window.showPage = function(pageId) {
+      document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+      document.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active'));
+
+      let targetPage = document.getElementById(`page-${pageId}`);
+      if (!targetPage) {
+        targetPage = createDynamicPageContainer(pageId);
+      }
+      targetPage.classList.add('active');
+
+      const navBtn = document.querySelector(`[data-nav="${pageId}"]`);
+      if (navBtn) navBtn.classList.add('active');
+
+      initPageData(pageId);
+    };
+
+    // Membuat kontainer halaman dinamis untuk menu sekunder yang belum ada di HTML awal
+    function createDynamicPageContainer(pageId) {
+      const main = document.querySelector('main');
+      const newPage = document.createElement('div');
+      newPage.id = `page-${pageId}`;
+      newPage.className = 'page p-1';
+      
+      const titleText = db.titles[pageId] || (pageId.toUpperCase() + " Management");
+      
+      newPage.innerHTML = `
+        <div class="flex justify-between items-center mb-6">
+          <h2 class="text-2xl font-bold text-gray-900">${titleText}</h2>
+          <button onclick="exportToExcel('${pageId}')" class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-lg text-sm flex items-center gap-2">
+            <i data-lucide="download" class="w-4 h-4"></i> Ekspor Excel
+          </button>
+        </div>
+        <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-6">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-sm text-gray-500">
+              <thead class="text-xs text-gray-700 uppercase bg-gray-50 border-b" id="th-${pageId}"></thead>
+              <tbody id="tbody-${pageId}"></tbody>
+            </table>
+          </div>
+        </div>
+      `;
+      main.appendChild(newPage);
+      lucide.createIcons();
+      return newPage;
+    }
+
+    // ==========================================
+    // 3. PENGATUR ALUR DATA PER HALAMAN
+    // ==========================================
+    function initPageData(pageId) {
+      if (document.querySelector('[data-template-id="app-title"]')) {
+        document.querySelector('[data-template-id="app-title"]').textContent = db.app.title;
+        document.querySelector('[data-template-id="app-subtitle"]').textContent = db.app.subtitle;
+      }
+
+      if (pageId === 'dashboard') {
+        renderDashboard();
+      } else if (pageId === 'keuangan') {
+        if(document.querySelector('[data-template-id="keuangan-title"]')) {
+          document.querySelector('[data-template-id="keuangan-title"]').textContent = db.titles.keuangan;
+        }
+        renderKeuanganTable();
+      } else if (pageId === 'absensi') {
+        renderGenericTable('absensi', ['Nama Pekerja', 'Posisi / Role', 'Lokasi Proyek', 'Tanggal', 'Status Kehadiran']);
+      } else if (pageId === 'neraca') {
+        renderNeracaLabaRugi();
+      } else {
+        const headersMap = {
+          aset: ['Nama Aset', 'Kode Aset', 'Kondisi', 'Estimasi Nilai (Rp)'],
+          hutang: ['Jenis', 'Mitra / Client', 'Jumlah Nominal (Rp)', 'Jatuh Tempo', 'Status'],
+          kontrak: ['Nomor SPK', 'Nama Proyek Pekerjaan', 'Nilai Kontrak (Rp)', 'Mulai', 'Selesai'],
+          po: ['No. PO', 'Vendor Supplier', 'Total Nilai (Rp)', 'Tanggal Order', 'Status Transaksi'],
+          nota: ['No. Nota / Invoice', 'Pihak Pengeluar', 'Total Pembayaran (Rp)', 'Tanggal'],
+          sj: ['No. Surat Jalan', 'Nama Sopir / Kurir', 'Armada Truck', 'Tanggal Masuk', 'Status Logistik'],
+          material: ['Nama Material / Bahan', 'Volume (Qty)', 'Satuan', 'Harga Satuan (Rp)', 'Total Belanja (Rp)']
+        };
+        if (headersMap[pageId]) {
+          renderGenericTable(pageId, headersMap[pageId]);
+        }
+      }
+    }
+
+    // ==========================================
+    // 4. RENDERER DASHBOARD & GRAFIK (CHART.JS)
+    // ==========================================
+    function renderDashboard() {
+      if(document.querySelector('[data-template-id="dash-title"]')) {
+        document.querySelector('[data-template-id="dash-title"]').textContent = db.dashboard.title;
+        document.querySelector('[data-template-id="hero-img"]').src = db.dashboard.hero_img;
+      }
+
+      let income = db.keuangan.filter(k => k.type === 'cash_in').reduce((sum, k) => sum + k.amount, 0);
+      let expense = db.keuangan.filter(k => k.type === 'cash_out').reduce((sum, k) => sum + k.amount, 0);
+      let totalAsset = db.aset.reduce((sum, a) => sum + a.value, 0);
+      let uniqueProjects = [...new Set(db.keuangan.map(k => k.location))].length;
+
+      document.getElementById('stat-income').textContent = formatRP(income);
+      document.getElementById('stat-expense').textContent = formatRP(expense);
+      document.getElementById('stat-asset').textContent = formatRP(totalAsset);
+      document.getElementById('stat-projects').textContent = uniqueProjects;
+
+      // Chart 1: Per Lokasi
+      const locData = {};
+      db.keuangan.forEach(k => {
+        if (!locData[k.location]) locData[k.location] = { in: 0, out: 0 };
+        if (k.type === 'cash_in') locData[k.location].in += k.amount;
+        if (k.type === 'cash_out') locData[k.location].out += k.amount;
+      });
+      
+      const locLabels = Object.keys(locData);
+      const locIncomes = locLabels.map(l => locData[l].in);
+      const locExpenses = locLabels.map(l => locData[l].out);
+
+      if (chartLocInstance) chartLocInstance.destroy();
+      chartLocInstance = new Chart(document.getElementById('chart-location'), {
+        type: 'bar',
+        data: {
+          labels: locLabels.length ? locLabels : ['Belum ada Data'],
+          datasets: [
+            { label: 'Pemasukan', data: locIncomes, backgroundColor: '#10b981' },
+            { label: 'Pengeluaran', data: locExpenses, backgroundColor: '#ef4444' }
+          ]
+        },
+        options: { responsive: true, maintainAspectRatio: false }
+      });
+
+      // Chart 2: Arus Kas Bulanan
+      if (chartMonthInstance) chartMonthInstance.destroy();
+      chartMonthInstance = new Chart(document.getElementById('chart-monthly'), {
+        type: 'doughnut',
+        data: {
+          labels: ['Total Pemasukan', 'Total Pengeluaran'],
+          datasets: [{
+            data: [income, expense],
+            backgroundColor: ['#10b981', '#ef4444']
+          }]
+        },
+        options: { responsive: true, maintainAspectRatio: false }
+      });
+    }
+
+    // ==========================================
+    // 5. TRANSAKSI KEUANGAN
+    // ==========================================
+    function addTransaction(e) {
+      e.preventDefault();
+      const newTx = {
+        id: "k-" + Date.now(),
+        type: document.getElementById('fin-type').value,
+        location: document.getElementById('fin-location').value,
+        pic: document.getElementById('fin-pic').value,
+        category: document.getElementById('fin-category').value,
+        amount: parseFloat(document.getElementById('fin-amount').value),
+        date: document.getElementById('fin-date').value,
+        desc: document.getElementById('fin-desc').value
+      };
+
+      db.keuangan.push(newTx);
+      saveDB();
+      
+      document.getElementById('form-keuangan').reset();
+      document.getElementById('fin-date').valueAsDate = new Date();
+      
+      renderKeuanganTable();
+      alert('Transaksi berhasil disimpan!');
+    }
+
+    function renderKeuanganTable() {
+      const tbody = document.getElementById('table-keuangan-body');
+      tbody.innerHTML = '';
+
+      db.keuangan.slice().reverse().forEach(k => {
+        const tr = document.createElement('tr');
+        tr.className = 'border-b border-gray-100 hover:bg-gray-50';
+        
+        const isIncome = k.type === 'cash_in';
+        const badgeColor = isIncome ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700';
+        const typeLabel = isIncome ? 'Uang Masuk' : 'Uang Keluar';
+
+        tr.innerHTML = `
+          <td class="px-6 py-4">${k.date}</td>
+          <td class="px-6 py-4"><span class="px-2.5 py-1 text-xs rounded-full font-medium ${badgeColor}">${typeLabel}</span></td>
+          <td class="px-6 py-4 font-medium text-gray-800">${k.location}</td>
+          <td class="px-6 py-4 capitalize">${k.category}</td>
+          <td class="px-6 py-4">${k.desc || '-'}</td>
+          <td class="px-6 py-4">${k.pic}</td>
+          <td class="px-6 py-4 text-right font-semibold ${isIncome ? 'text-green-600' : 'text-red-500'}">
+            ${isIncome ? '+' : '-'} ${formatRP(k.amount)}
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    // ==========================================
+    // 6. LAPORAN NERACA & LABA RUGI
+    // ==========================================
+    function renderNeracaLabaRugi() {
+      const pageNeraca = document.getElementById('page-neraca');
+      
+      let income = db.keuangan.filter(k => k.type === 'cash_in').reduce((s, k) => s + k.amount, 0);
+      let expense = db.keuangan.filter(k => k.type === 'cash_out').reduce((s, k) => s + k.amount, 0);
+      let netProfit = income - expense;
+      
+      let totalAsset = db.aset.reduce((s, a) => s + a.value, 0);
+      let totalHutang = db.hutang.filter(h => h.type.toLowerCase() === 'hutang' && h.status !== 'Lunas').reduce((s, h) => s + h.amount, 0);
+      let totalPiutang = db.hutang.filter(h => h.type.toLowerCase() === 'piutang' && h.status !== 'Lunas').reduce((s, h) => s + h.amount, 0);
+
+      pageNeraca.innerHTML = `
+        <div class="flex justify-between items-center mb-6">
+          <h2 class="text-2xl font-bold text-gray-900">${db.titles.neraca}</h2>
+          <button onclick="exportToExcel('neraca')" class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-lg text-sm flex items-center gap-2">
+            <i data-lucide="download" class="w-4 h-4"></i> Ekspor Excel
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <!-- Laporan Laba Rugi -->
+          <div class="bg-white rounded-xl p-6 shadow-sm border border-gray-100">
+            <h3 class="text-lg font-bold text-gray-800 border-b pb-3 mb-4">Laporan Laba / Rugi</h3>
+            <div class="space-y-3 text-sm">
+              <div class="flex justify-between py-1 border-b">
+                <span class="text-gray-600">Total Pendapatan Operasional</span>
+                <span class="font-semibold text-green-600">${formatRP(income)}</span>
+              </div>
+              <div class="flex justify-between py-1 border-b">
+                <span class="text-gray-600">Total Beban & Pengeluaran</span>
+                <span class="font-semibold text-red-500">(${formatRP(expense)})</span>
+              </div>
+              <div class="flex justify-between py-2 text-base font-bold bg-gray-50 px-3 rounded-lg mt-2">
+                <span>Laba / (Rugi) Bersih</span>
+                <span class="${netProfit >= 0 ? 'text-green-600' : 'text-red-600'}">${formatRP(netProfit)}</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Ringkasan Neraca -->
+          <div class="bg-white rounded-xl p-6 shadow-sm border border-gray-100">
+            <h3 class="text-lg font-bold text-gray-800 border-b pb-3 mb-4">Ringkasan Posisi Neraca</h3>
+            <div class="space-y-3 text-sm">
+              <div class="flex justify-between py-1 border-b">
+                <span class="text-gray-600">Nilai Aset & Alat Tetap</span>
+                <span class="font-semibold text-blue-600">${formatRP(totalAsset)}</span>
+              </div>
+              <div class="flex justify-between py-1 border-b">
+                <span class="text-gray-600">Total Piutang Berjalan</span>
+                <span class="font-semibold text-green-600">${formatRP(totalPiutang)}</span>
+              </div>
+              <div class="flex justify-between py-1 border-b">
+                <span class="text-gray-600">Kewajiban / Hutang Belum Lunas</span>
+                <span class="font-semibold text-red-500">${formatRP(totalHutang)}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+      lucide.createIcons();
+    }
+
+    // ==========================================
+    // 7. RENDERER TABEL GENERIK UTK SUB-FITUR
+    // ==========================================
+    function renderGenericTable(pageId, headers) {
+      const thead = document.getElementById(`th-${pageId}`);
+      const tbody = document.getElementById(`tbody-${pageId}`);
+      if (!thead || !tbody) return;
+
+      // Render Header
+      thead.innerHTML = `
+        <tr>
+          ${headers.map(h => `<th class="px-6 py-3">${h}</th>`).join('')}
+        </tr>
+      `;
+
+      // Render Data Body
+      const items = db[pageId] || [];
+      tbody.innerHTML = '';
+
+      if (items.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="${headers.length}" class="px-6 py-4 text-center text-gray-400">Belum ada data tercatat.</td></tr>`;
+        return;
+      }
+
+      items.forEach(item => {
+        const tr = document.createElement('tr');
+        tr.className = 'border-b border-gray-100 hover:bg-gray-50';
+        
+        const keys = Object.keys(item).filter(k => k !== 'id');
+        let rowHtml = '';
+
+        keys.forEach(k => {
+          let val = item[k];
+          if (typeof val === 'number' && (k.includes('value') || k.includes('amount') || k.includes('price') || k.includes('total') || k.includes('val'))) {
+            val = formatRP(val);
+          }
+          rowHtml += `<td class="px-6 py-4">${val}</td>`;
+        });
+
+        tr.innerHTML = rowHtml;
+        tbody.appendChild(tr);
+      });
+    }
+
+    // ==========================================
+    // 8. EKSPOR LAPORAN EXCEL (SHEETJS)
+    // ==========================================
+    function exportToExcel(pageId) {
+      const dataArr = db[pageId];
+      let dataToExport = [];
+
+      if (dataArr && Array.isArray(dataArr) && dataArr.length > 0) {
+        dataToExport = dataArr.map(({ id, ...rest }) => rest);
+      } else {
+        dataToExport = [{ Status: "Info", Catatan: "Belum ada entitas data tercatat pada modul ini." }];
+      }
+
+      const worksheet = XLSX.utils.json_to_sheet(dataToExport);
+      const workbook = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(workbook, worksheet, pageId.toUpperCase());
+      XLSX.writeFile(workbook, `Laporan_${pageId}_${new Date().toISOString().slice(0, 10)}.xlsx`);
+    }
+  </script>
+</body>
+</html>
